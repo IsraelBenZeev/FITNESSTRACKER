@@ -103,9 +103,9 @@ export function PlanScreen() {
       }}
     >
       {/* One row: timer · plan title · minimize / close */}
-      <header className={`flex items-center gap-2 border-b border-background-1200 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] ${locked ? 'pointer-events-none opacity-35' : ''}`}>
+      <header className={`relative z-20 flex items-center gap-2 border-b border-background-1200 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] ${locked ? 'pointer-events-none opacity-35' : ''}`}>
         {isStart && startedAt ? <WorkoutTimer startedAt={startedAt} /> : null}
-        <h1 className="typo-h3 min-w-0 flex-1 truncate text-center text-lime-500">{plan.title}</h1>
+        <PlanTitle title={plan.title} />
         {isStart && <CloseButton kind="minimize" onPress={handleMinimize} label="מזער את האימון" />}
         <CloseButton onPress={() => (isStart ? setExitOpen(true) : goBack())} label={isStart ? 'צא מהאימון' : 'סגור'} />
       </header>
@@ -152,6 +152,51 @@ export function PlanScreen() {
         onConfirm={() => { setPrompt(null); draftStore.clearDraft(); startFresh() }}
         onCancel={() => setPrompt(null)}
       />
+    </div>
+  )
+}
+
+/** The plan name in the header row — truncated to fit; tapping it shows the full name in a tooltip below */
+function PlanTitle({ title }: { title: string }) {
+  const [open, setOpen] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const timer = setTimeout(() => setOpen(false), 4000)
+    const close = (e?: Event) => { if (!(e?.target instanceof Node && wrap.current?.contains(e.target))) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    // any tap elsewhere closes it (deferred so the opening tap doesn't)
+    const id = setTimeout(() => window.addEventListener('pointerdown', close), 0)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(id)
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={wrap} className="relative flex min-w-0 flex-1 justify-center">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-describedby={open ? 'plan-title-tip' : undefined}
+        className="min-w-0 max-w-full rounded-lg px-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime-500"
+      >
+        <h1 className="typo-h3 truncate text-center text-lime-500">{title}</h1>
+      </button>
+      {open && (
+        <div
+          id="plan-title-tip"
+          role="tooltip"
+          className="absolute top-full z-30 mt-2.5 w-max max-w-[min(280px,80vw)] animate-[pageEnter_0.15s_ease] rounded-xl border border-lime-500/30 bg-background-800 px-3.5 py-2 shadow-lg shadow-black"
+        >
+          <span aria-hidden className="absolute -top-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-lime-500/30 bg-background-800" />
+          <span className="typo-body-primary relative block break-words text-center text-heading">{title}</span>
+        </div>
+      )}
     </div>
   )
 }
