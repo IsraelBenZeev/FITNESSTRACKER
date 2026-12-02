@@ -199,7 +199,7 @@ export function WeeklyNutritionCard({ onHistory, onOpenDay }: { onHistory: () =>
         <ClosedPercent label="חלבון" closed={protClosed} tracked={tracked.length} active={active} colorClass="text-macro-protein" />
       </div>
 
-      <div className="mt-4 flex gap-1" role="group" aria-label="ימי השבוע">
+      <div className="mt-4 flex gap-0.5" role="group" aria-label="ימי השבוע">
         {days.map((d) => {
           const g = d.goal
           const isSel = d.index === selected
@@ -210,9 +210,10 @@ export function WeeklyNutritionCard({ onHistory, onOpenDay }: { onHistory: () =>
               onClick={() => setSelected(d.index)}
               aria-pressed={isSel}
               aria-label={g ? `${DAY_NAMES[d.index]}: ${fmt(d.calories)} מתוך ${fmt(g.calories)} קלוריות, ${fmt(d.protein)} מתוך ${fmt(g.protein)} גרם חלבון` : DAY_NAMES[d.index]}
-              className={`flex min-h-[72px] flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime-500 ${isSel ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'}`}
+              className={`flex min-h-[72px] min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl px-0.5 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime-500 ${isSel ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'}`}
             >
               <DoubleRing
+                className="h-auto w-full max-w-[38px]"
                 delay={d.index * 90}
                 outer={{ progress: active && g ? d.calories / g.calories : 0, colorClass: g && d.calories / g.calories > 1 + OVER_TOLERANCE ? 'stroke-danger' : 'stroke-lime-300' }}
                 inner={{ progress: active && g ? d.protein / g.protein : 0, colorClass: 'stroke-macro-protein' }}

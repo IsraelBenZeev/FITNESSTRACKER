@@ -12,6 +12,8 @@ import { draftStore, shouldShowWorkoutBubble } from './draftStore'
 import { useBbUserId } from '../nutrition/hooks'
 
 export const CARD_WIDTH = 280
+/** How far the card rises when its options open — the options sit in the space it frees below */
+export const CARD_LIFT = 84
 
 /** BodyBuddy-Client/src/hooks/usePlanWeeklyProgress.ts */
 function usePlanWeeklyProgress(plan: Plan) {
@@ -29,7 +31,7 @@ function usePlanWeeklyProgress(plan: Plan) {
 }
 
 /** Plan card in the carousel (list/CardPlan.tsx) — the options button lifts it and shows actions */
-export function CardPlan({ plan, isActive }: { plan: Plan; isActive: boolean }) {
+export function CardPlan({ plan, isActive, height }: { plan: Plan; isActive: boolean; height: number }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const { planned, completed, doneDays, lastDoneLabel } = usePlanWeeklyProgress(plan)
@@ -40,10 +42,11 @@ export function CardPlan({ plan, isActive }: { plan: Plan; isActive: boolean }) 
   useEffect(() => { if (!isActive) setOpen(false) }, [isActive])
 
   return (
-    <div className="relative mt-[30px]">
+    <div className="relative">
       <article
         aria-label={plan.title}
-        className={`flex h-[clamp(300px,calc(100dvh-390px),470px)] w-[280px] flex-col justify-between rounded-[40px] border border-white/[0.04] bg-background-900 px-6 pb-6 pt-8 transition-transform duration-500 ease-[cubic-bezier(0.2,0.9,0.3,1)] ${open ? '-translate-y-[100px]' : ''}`}
+        className="flex w-[280px] flex-col justify-between rounded-[40px] border border-white/[0.04] bg-background-900 px-6 pb-6 pt-8 transition-transform duration-500 ease-[cubic-bezier(0.2,0.9,0.3,1)]"
+        style={{ height, transform: open ? `translateY(-${CARD_LIFT}px)` : undefined }}
       >
         <h2 className="typo-h2 line-clamp-2 leading-7 text-heading">{plan.title}</h2>
 
@@ -151,7 +154,7 @@ function PlanOptions({ plan }: { plan: Plan }) {
   }
 
   return (
-    <div className="absolute inset-x-0 bottom-[-80px] flex animate-[pageEnter_0.25s_ease] items-center justify-center gap-[25px]">
+    <div className="absolute inset-x-0 bottom-0 flex animate-[pageEnter_0.25s_ease] items-center justify-center gap-[25px]">
       <OptionButton label="שכפל" busy={duplicating} onPress={() => duplicate(plan)} icon={<Copy size={26} />} />
       <OptionButton label="ערוך" onPress={handleEdit} icon={<Pencil size={26} />} />
       <OptionButton label="מחק" onPress={() => { setWithHistory(false); setDeleteOpen(true) }} icon={<Trash2 size={26} />} />

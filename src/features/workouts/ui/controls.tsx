@@ -147,10 +147,49 @@ function CloseX({ onPress }: { onPress: () => void }) {
 
 // ---------- TabsManager ----------
 
+/** True when the touch began inside an element that scrolls sideways (chips row, graph) — its own swipe, not a tab change */
+function startsInHorizontalScroller(target: EventTarget | null, boundary: Element): boolean {
+  let el = target instanceof Element ? target : null
+  while (el && el !== boundary) {
+    if (el instanceof HTMLElement && el.dataset.noSwipe !== undefined) return true
+    if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth) {
+      const ox = getComputedStyle(el).overflowX
+      if (ox === 'auto' || ox === 'scroll') return true
+    }
+    el = el.parentElement
+  }
+  return false
+}
+
+/**
+ * Swipe between tabs (50px threshold; RTL — swiping left goes forward).
+ * Ignored when the gesture is mostly vertical or starts inside a horizontal scroller.
+ */
+export function useTabSwipe(active: number, count: number, setActive: (i: number) => void) {
+  const start = useRef<{ x: number; y: number } | null>(null)
+  return {
+    onTouchStart: (e: React.TouchEvent<HTMLElement>) => {
+      const t = e.touches[0]
+      start.current = startsInHorizontalScroller(e.target, e.currentTarget) ? null : { x: t.clientX, y: t.clientY }
+    },
+    onTouchEnd: (e: React.TouchEvent<HTMLElement>) => {
+      const s = start.current
+      start.current = null
+      if (!s) return
+      const t = e.changedTouches[0]
+      const dx = t.clientX - s.x
+      const dy = t.clientY - s.y
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+      if (dx < 0 && active < count - 1) setActive(active + 1)
+      if (dx > 0 && active > 0) setActive(active - 1)
+    },
+  }
+}
+
 /** Pill tabs with a sliding capsule (BodyBuddy-Client/src/Features/exercises/TabsMenager) */
 export function TabsManager({ tabs }: { tabs: { title: string; content: ReactNode }[] }) {
   const [active, setActive] = useState(0)
-  const touch = useRef<number | null>(null)
+  const swipe = useTabSwipe(active, tabs.length, setActive)
   return (
     <div className="w-full">
       <div role="tablist" className="relative mx-6 mb-2 mt-4 flex h-12 items-center overflow-hidden rounded-full border border-gray-800 bg-background-850 p-1">
@@ -175,15 +214,7 @@ export function TabsManager({ tabs }: { tabs: { title: string; content: ReactNod
       <div
         role="tabpanel"
         className="p-6"
-        onTouchStart={(e) => { touch.current = e.touches[0].clientX }}
-        onTouchEnd={(e) => {
-          if (touch.current == null) return
-          const dx = e.changedTouches[0].clientX - touch.current
-          touch.current = null
-          // RTL: swipe left → next tab
-          if (dx < -50 && active < tabs.length - 1) setActive(active + 1)
-          if (dx > 50 && active > 0) setActive(active - 1)
-        }}
+        {...swipe}
       >
         {tabs[active].content}
       </div>

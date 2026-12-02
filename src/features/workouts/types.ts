@@ -95,5 +95,6 @@ export interface WorkoutStats {
 export interface SessionForm {
   notes: string
   started_at: string
-  exercises: Record<string, { sets: Record<string, number>[] }>
+  /** `note` — the user's free-text note for that exercise in this workout */
+  exercises: Record<string, { sets: Record<string, number>[]; note?: string }>
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react'
 import ReactDOM from 'react-dom'
 import { useForm, type Control } from 'react-hook-form'
-import { ChevronLeft, ChevronRight, Flag } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Flag, NotebookPen } from 'lucide-react'
 import type { Exercise, ExerciseSet, Plan, SessionForm } from '../types'
 import { useExercisesByIds, useLatestPlanSets, useSaveWorkoutSession } from '../hooks'
 import {
@@ -50,6 +50,18 @@ function buildExerciseSets(form: SessionForm, exercises: Exercise[] | undefined,
   return out
 }
 
+/** The workout note plus each exercise's note ("name: note"), as one text for the session's notes column */
+function buildSessionNotes(form: SessionForm, exercises: Exercise[] | undefined): string {
+  const perExercise = (exercises ?? [])
+    .map((e) => {
+      const note = form.exercises?.[e.exerciseId]?.note?.trim()
+      return note ? `${e.name_he || e.name}: ${note}` : null
+    })
+    .filter((line): line is string => !!line)
+  const general = form.notes?.trim() ?? ''
+  return [general, perExercise.length ? `הערות לתרגילים:\n${perExercise.join('\n')}` : ''].filter(Boolean).join('\n\n')
+}
+
 interface Props {
   plan: Plan
   initialDraft: WorkoutDraft | null
@@ -76,7 +88,7 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
   const [activeIndex, setActiveIndex] = useState(initialIndex)
   const [optionalVisibility, setOptionalVisibility] = useState<Record<string, boolean>>(() => initialDraft?.optionalFieldVisibility ?? {})
 
-  const { control, handleSubmit, reset, getValues, watch, register } = useForm<SessionForm>({
+  const { control, handleSubmit, reset, getValues, watch, register, setValue } = useForm<SessionForm>({
     defaultValues: initialDraft
       ? { notes: initialDraft.form.notes ?? '', started_at: initialDraft.startedAt, exercises: pickPlanExercises(initialDraft.form.exercises, ids) }
       : { notes: '', started_at: new Date().toISOString(), exercises: {} },
@@ -108,15 +120,19 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
   }, [hasHistory, noticeVisible])
   const cancelHistoryImport = useCallback(() => {
     if (!exercises?.length) return
+    const current = getValues()
     reset({
-      notes: '',
+      notes: current.notes ?? '',
       started_at: startedAt,
-      exercises: Object.fromEntries(exercises.map((e) => [e.exerciseId, { sets: [Object.fromEntries(e.input_fields.filter((f) => !f.optional).map((f) => [f.key, 0]))] }])),
+      exercises: Object.fromEntries(exercises.map((e) => [e.exerciseId, {
+        sets: [Object.fromEntries(e.input_fields.filter((f) => !f.optional).map((f) => [f.key, 0]))],
+        note: current.exercises?.[e.exerciseId]?.note ?? '',
+      }])),
     })
     setUseHistory(false)
     setNoticeVisible(false)
     draftStore.clearCompletedTimes()
-  }, [exercises, reset, startedAt])
+  }, [exercises, getValues, reset, startedAt])
 
   // ---------- draft (kept on this device while the workout runs) ----------
   const finishedRef = useRef(false)
@@ -212,7 +228,7 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
           started_at: data.started_at,
           completed_at: completedAt,
           total_time: Math.floor((new Date(completedAt).getTime() - new Date(data.started_at).getTime()) / 1000),
-          notes: data.notes?.trim() || '',
+          notes: buildSessionNotes(data, exercises),
         },
         sets,
       })
@@ -254,12 +270,14 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
     el.scrollTo({ left: Math.max(0, Math.min(count - 1, i)) * el.clientWidth, behavior: 'smooth' })
   }
   const onOptionalChange = useCallback((id: string, enabled: boolean) => setOptionalVisibility((v) => ({ ...v, [id]: enabled })), [])
+  const [noteFor, setNoteFor] = useState<Exercise | null>(null)
 
   if (isLoading || historyLoading) {
     return <div className="flex flex-1 items-center justify-center bg-background-900"><p className="typo-body text-heading">טוען...</p></div>
   }
 
   const active = exercises?.[activeIndex]
+  const activeNote = active ? (watch(`exercises.${active.exerciseId}.note`) ?? '').trim() : ''
   // The workout note lives at the end of the last exercise, so the set list gets the full height
   const notesField = (
     <label className="flex flex-col gap-1.5">
@@ -279,6 +297,20 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
       <div className={`flex min-h-0 flex-1 flex-col ${locked ? 'pointer-events-none opacity-35' : ''}`}>
         <div className="mb-1 mt-3 flex items-center justify-between gap-4 px-3">
           <h2 className="typo-h3 min-w-0 flex-1 truncate text-heading">{active?.name_he ?? ''}</h2>
+          {active && (
+            <button
+              type="button"
+              onClick={() => setNoteFor(active)}
+              aria-label={activeNote ? `ערוך הערה לתרגיל ${active.name_he}` : `הוסף הערה לתרגיל ${active.name_he}`}
+              aria-haspopup="dialog"
+              className={`relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border transition-transform active:scale-90 ${
+                activeNote ? 'border-lime-500/50 bg-lime-500/15 text-lime-300' : 'border-white/10 bg-background-800 text-zinc-400'
+              }`}
+            >
+              <NotebookPen size={18} />
+              {activeNote && <span aria-hidden className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background-900 bg-lime-500" />}
+            </button>
+          )}
           <span className="typo-label flex-shrink-0 text-zinc-400">תרגיל {activeIndex + 1} מתוך {exercises?.length}</span>
         </div>
 
@@ -360,6 +392,72 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
         onConfirm={() => { setFinishOpen(false); void handleSubmit(onSubmit)() }}
         onCancel={() => setFinishOpen(false)}
       />
+
+      {noteFor && (
+        <ExerciseNoteSheet
+          exerciseName={noteFor.name_he || noteFor.name}
+          initial={getValues(`exercises.${noteFor.exerciseId}.note`) ?? ''}
+          onDone={(text) => {
+            setValue(`exercises.${noteFor.exerciseId}.note`, text.trim(), { shouldDirty: true })
+            setNoteFor(null)
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/** Compact sheet for one exercise's note — opened from the note icon so it takes no room on the workout screen */
+function ExerciseNoteSheet({ exerciseName, initial, onDone }: { exerciseName: string; initial: string; onDone: (text: string) => void }) {
+  const [text, setText] = useState(initial)
+  const save = () => onDone(text)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onDone(text) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onDone, text])
+
+  return ReactDOM.createPortal(
+    <div className="fixed inset-0 z-[300] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={`הערה לתרגיל ${exerciseName}`}>
+      <button type="button" aria-label="שמור וסגור" onClick={save} className="absolute inset-0 animate-[pageEnter_0.2s_ease] bg-black/60" />
+      <div className="relative flex animate-[trayIn_0.28s_cubic-bezier(0.2,0.8,0.2,1)] flex-col gap-3 rounded-t-3xl border-t border-white/10 bg-background-900 px-5 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] pt-2.5">
+        <div className="flex justify-center"><span className="h-1 w-10 rounded-full bg-white/20" /></div>
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-lime-500/15 text-lime-300"><NotebookPen size={18} /></span>
+          <div className="flex min-w-0 flex-col">
+            <span className="typo-caption text-zinc-400">הערה לתרגיל</span>
+            <h2 className="typo-h4 truncate text-heading">{exerciseName}</h2>
+          </div>
+        </div>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          autoFocus
+          rows={4}
+          maxLength={500}
+          placeholder="למשל: להעלות משקל בפעם הבאה, כאב קל בכתף, אחיזה רחבה..."
+          className="typo-input resize-none rounded-2xl border border-white/10 bg-background-800 px-4 py-3 text-heading placeholder:text-zinc-500 focus:border-lime-500/50 focus:outline-none"
+        />
+        <div className="flex gap-2">
+          {initial.trim() && (
+            <button
+              type="button"
+              onClick={() => onDone('')}
+              className="typo-body-primary flex-1 rounded-full border border-danger/40 bg-danger/10 py-3 text-danger transition-transform active:scale-[0.98]"
+            >
+              מחק הערה
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={save}
+            className="typo-body-primary flex-[2] rounded-full border border-lime-500/50 bg-lime-500/20 py-3 text-lime-300 transition-transform active:scale-[0.98]"
+          >
+            שמור
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }

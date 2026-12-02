@@ -18,10 +18,15 @@ interface Metrics { width: number; height: number }
 
 const bounds = ({ height }: Metrics) => ({ minY: 12, maxY: height - TAB_BAR - 16 - BUBBLE_SIZE })
 
+/** Where a freshly minimized workout lands: the bottom of the screen, above the tab bar, on the side it was last on */
+export function bottomBubblePosition(position: BubblePosition | null, m: Metrics): BubblePosition {
+  return { side: position?.side ?? 'right', y: bounds(m).maxY }
+}
+
 /** Bubble's top-left corner on screen (physical pixels) */
 export function getBubbleFrame(position: BubblePosition | null, m: Metrics) {
   const { minY, maxY } = bounds(m)
-  const y = Math.min(maxY, Math.max(minY, position?.y ?? m.height * 0.6))
+  const y = Math.min(maxY, Math.max(minY, position?.y ?? maxY))
   const x = position?.side === 'left' ? EDGE : m.width - BUBBLE_SIZE - EDGE
   return { x, y }
 }

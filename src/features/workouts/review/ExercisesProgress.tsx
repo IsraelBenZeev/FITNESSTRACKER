@@ -28,7 +28,7 @@ export function ExercisesProgress({ planId }: { planId: string }) {
 
   return (
     <div className="pb-20">
-      <div className="-mx-6 overflow-x-auto [scrollbar-width:none]">
+      <div data-no-swipe className="-mx-6 overflow-x-auto [scrollbar-width:none]">
         <div className="flex w-max gap-2 px-4 py-3">
           {list.map((ex) => {
             const d = details?.find((x) => x.exerciseId === ex.id)
@@ -140,7 +140,7 @@ export function GraphData({ sessions, fields }: { sessions: ProgressSession[]; f
   const area = pts.length ? `${line} L ${pts[pts.length - 1].x} ${PAD.top + chartH} L ${pts[0].x} ${PAD.top + chartH} Z` : ''
 
   return (
-    <div className="mb-4 w-full">
+    <div data-no-swipe className="mb-4 w-full">
       <div className="mb-4 flex gap-2">
         {tabs.map((f) => (
           <button

@@ -8,7 +8,7 @@ import { WorkoutTimer } from './ui/controls'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { triggerFeedback } from '../../store/uiStore'
 import { draftStore, shouldShowWorkoutBubble, useDraftStore, type SessionExitMode, type WorkoutDraft } from './draftStore'
-import { BUBBLE_SIZE, getBubbleFrame, useWindowSize } from './ActiveWorkoutBubble'
+import { BUBBLE_SIZE, bottomBubblePosition, getBubbleFrame, useWindowSize } from './ActiveWorkoutBubble'
 import { ReviewPlan } from './review/ReviewPlan'
 import { ActiveSession } from './session/ActiveSession'
 import { useBbUserId } from '../nutrition/hooks'
@@ -60,9 +60,11 @@ export function PlanScreen() {
 
   const handleMinimize = useCallback(() => {
     exitModeRef.current = 'minimize'
+    // the bubble always lands at the bottom (it can still be dragged up afterwards)
+    draftStore.setBubblePosition(bottomBubblePosition(draftStore.get().bubblePosition, metrics))
     setShrink(1)
     setTimeout(goBack, 380)
-  }, [goBack])
+  }, [goBack, metrics])
 
   const handleExitWithoutSaving = useCallback(() => {
     exitModeRef.current = 'discard'

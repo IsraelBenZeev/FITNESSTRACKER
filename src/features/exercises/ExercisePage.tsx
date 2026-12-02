@@ -12,6 +12,7 @@ import { usePlans } from '../workouts/hooks'
 import { formatFieldValue, formatMinutesHebrew } from '../workouts/format'
 import { GraphData } from '../workouts/review/ExercisesProgress'
 import { ActionButton, CloseButton, Loading } from '../workouts/ui/primitives'
+import { useTabSwipe } from '../workouts/ui/controls'
 import type { Plan } from '../workouts/types'
 import { IconAddToList, IconAddToListFitness, IconsFitnessTools, IconSearchGoogle, IconSecondaryMuscle, IconShare } from '../../shared/icons/BodyBuddyIcons'
 import { MiniAvatar } from './avatar/BodyAvatar'
@@ -306,17 +307,8 @@ function InfoCard({ icon, label, value }: { icon: ReactNode; label: string; valu
 
 function TabsManager({ tabs, initialTab = 0 }: { tabs: { title: string; content: ReactNode }[]; initialTab?: number }) {
   const [active, setActive] = useState(Math.min(initialTab, tabs.length - 1))
-  const startX = useRef<number | null>(null)
+  const swipe = useTabSwipe(active, tabs.length, setActive)
   const two = tabs.length === 2
-
-  // Swipe between tabs (PanGestureHandler, 50px threshold; RTL — swiping left goes forward)
-  const onTouchEnd = (x: number) => {
-    if (startX.current === null) return
-    const dx = x - startX.current
-    startX.current = null
-    if (dx < -50 && active + 1 < tabs.length) setActive(active + 1)
-    else if (dx > 50 && active > 0) setActive(active - 1)
-  }
 
   return (
     <div className="w-full">
@@ -331,7 +323,7 @@ function TabsManager({ tabs, initialTab = 0 }: { tabs: { title: string; content:
           </button>
         ))}
       </div>
-      <div className="p-6" onTouchStart={(e) => (startX.current = e.touches[0].clientX)} onTouchEnd={(e) => onTouchEnd(e.changedTouches[0].clientX)}>
+      <div className="p-6" {...swipe}>
         {tabs[active]?.content}
       </div>
     </div>

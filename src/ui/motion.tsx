@@ -264,8 +264,8 @@ export function HoldButton({
 
 /** Two concentric progress rings (outer = calories, inner = protein) that fill in with a delay */
 export function DoubleRing({
-  outer, inner, size = 38, strokeWidth = 4, delay = 0,
-}: { outer: { progress: number; colorClass: string }; inner: { progress: number; colorClass: string }; size?: number; strokeWidth?: number; delay?: number }) {
+  outer, inner, size = 38, strokeWidth = 4, delay = 0, className = '',
+}: { outer: { progress: number; colorClass: string }; inner: { progress: number; colorClass: string }; size?: number; strokeWidth?: number; delay?: number; className?: string }) {
   const gap = 2
   const c = size / 2
   const rOuter = c - strokeWidth / 2
@@ -299,7 +299,7 @@ export function DoubleRing({
   }
 
   return (
-    <svg width={size} height={size} className="-rotate-90" aria-hidden>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className={`-rotate-90 ${className}`} aria-hidden>
       {arc(rOuter, outer.progress, outer.colorClass, 0)}
       {arc(rInner, inner.progress, inner.colorClass, 120)}
     </svg>
