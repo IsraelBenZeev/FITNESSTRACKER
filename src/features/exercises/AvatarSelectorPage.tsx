@@ -12,8 +12,6 @@ import { IconSwitchBody } from '../../shared/icons/BodyBuddyIcons'
 import { partsBodyHebrew, type AvatarSide, type BodyPart, type Gender } from './avatar/types'
 
 const lightTick = () => navigator.vibrate?.(10)
-/** Width kept free on each side of the avatar for the controls beside it */
-const SIDE_COLUMN = 84
 
 function useWindowSize() {
   const [size, setSize] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
@@ -36,8 +34,7 @@ export function AvatarSelectorPage() {
 
   // Avatar SVG aspect 1726/871, drawn at 90% — cap its width so it fits the container (same math as the app)
   const containerHeight = Math.min(height * 0.6, height - 260)
-  // …and leave a side column on each side for the rotate button / view badge, so they sit beside it, never over or under it
-  const svgWidth = Math.min(width * 0.82, width - 2 * SIDE_COLUMN, containerHeight / (AVATAR_ASPECT_RATIO * 0.9))
+  const svgWidth = Math.min(width * 0.82, containerHeight / (AVATAR_ASPECT_RATIO * 0.9))
   const gender: Gender = profile?.gender === 'female' ? 'female' : 'male'
 
   const togglePart = useCallback((part: BodyPart) => {
@@ -78,22 +75,22 @@ export function AvatarSelectorPage() {
             </div>
 
             {/* Rotate button — beside the avatar, vertically centered on it */}
-            <div className="absolute left-3 top-1/2 z-20 flex w-[72px] -translate-y-1/2 justify-center">
+            <div className="absolute left-2 top-1/2 z-20 flex -translate-y-1/2 justify-center">
               <button
                 type="button"
                 onClick={() => setSide((s) => (s === 'front' ? 'back' : 'front'))}
                 aria-label="סובב מודל"
                 className="flex flex-col items-center transition-transform active:scale-95 active:opacity-70"
               >
-                <span className="rounded-full border border-lime-500/50 bg-lime-500/[0.18] p-3.5">
-                  <IconSwitchBody size={26} className="fill-lime-300" />
+                <span className="rounded-full border border-lime-500/50 bg-lime-500/[0.18] p-3">
+                  <IconSwitchBody size={24} className="fill-lime-300" />
                 </span>
                 <span className="typo-caption-bold mt-1.5 whitespace-nowrap text-lime-300">סובב מודל</span>
               </button>
             </div>
 
             {/* Current side */}
-            <div className="absolute right-3 top-1/2 z-20 flex w-[72px] -translate-y-1/2 justify-center">
+            <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 justify-center">
               <span className="typo-caption-bold whitespace-nowrap rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-1.5 text-zinc-400">{side === 'front' ? 'מבט קדמי' : 'מבט אחורי'}</span>
             </div>
           </div>

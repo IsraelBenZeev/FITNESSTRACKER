@@ -132,19 +132,28 @@ function Bubble({ draft }: { draft: WorkoutDraft }) {
         >
           <X size={26} />
         </span>
-        <button
-          type="button"
-          aria-label={`חזור לאימון: ${draft.planTitle}`}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } if (e.key === 'Delete') setDiscardOpen(true) }}
-          className={`pointer-events-auto absolute left-0 top-0 flex touch-none items-center justify-center rounded-full border border-lime-500/45 bg-background-900 shadow-lg shadow-black ${dragging ? '' : 'transition-transform duration-300 ease-out'} ${leaving ? 'opacity-0 transition-opacity duration-150' : 'animate-bb-land'}`}
-          style={{ width: BUBBLE_SIZE, height: BUBBLE_SIZE, transform: `translate(${pos.x}px, ${pos.y}px) scale(${dragging ? (overTrash ? 0.85 : 1.08) : leaving ? 1.08 : 1})` }}
+        {/* Three layers on purpose: position (translate), press/drag scale, and the landing animation.
+            The animation's fill-mode keeps its own transform, so it must not share an element with the translate. */}
+        <div
+          className={`absolute left-0 top-0 ${dragging ? '' : 'transition-transform duration-300 ease-out'}`}
+          style={{ width: BUBBLE_SIZE, height: BUBBLE_SIZE, transform: `translate(${pos.x}px, ${pos.y}px)` }}
         >
-          <BubbleContent startedAt={draft.startedAt} title={draft.planTitle} plannedMinutes={plan?.time} />
-        </button>
+          <button
+            type="button"
+            aria-label={`חזור לאימון: ${draft.planTitle}`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } if (e.key === 'Delete') setDiscardOpen(true) }}
+            className={`pointer-events-auto flex h-full w-full touch-none rounded-full transition-[transform,opacity] duration-150 ${leaving ? 'opacity-0' : ''}`}
+            style={{ transform: `scale(${dragging ? (overTrash ? 0.85 : 1.08) : leaving ? 1.08 : 1})` }}
+          >
+            <span className="flex h-full w-full animate-bb-land items-center justify-center rounded-full border border-lime-500/45 bg-background-900 shadow-lg shadow-black">
+              <BubbleContent startedAt={draft.startedAt} title={draft.planTitle} plannedMinutes={plan?.time} />
+            </span>
+          </button>
+        </div>
       </div>
     </>
   )
