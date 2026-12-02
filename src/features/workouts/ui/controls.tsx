@@ -28,8 +28,8 @@ export function useElapsedSeconds(startedAt: string | null | undefined): number 
 export function WorkoutTimer({ startedAt }: { startedAt: string }) {
   const s = useElapsedSeconds(startedAt)
   return (
-    <span role="timer" aria-label={`זמן אימון ${formatElapsedTime(s)}`} className="rounded-2xl border border-white/5 bg-background-800 px-3 py-1.5">
-      <span dir="ltr" className="typo-h4 font-mono tabular-nums text-lime-500">{formatElapsedTime(s)}</span>
+    <span role="timer" aria-label={`זמן אימון ${formatElapsedTime(s)}`} className="flex-shrink-0 rounded-xl border border-white/5 bg-background-800 px-2.5 py-1">
+      <span dir="ltr" className="typo-body-primary font-mono font-semibold tabular-nums text-lime-500">{formatElapsedTime(s)}</span>
     </span>
   )
 }

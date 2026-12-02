@@ -95,21 +95,19 @@ export function PlanScreen() {
 
   return (
     <div
-      className="flex h-[100dvh] flex-col overflow-hidden bg-background-900 transition-[transform,opacity,border-radius] duration-[380ms] ease-[cubic-bezier(0.5,0,0.75,0)] motion-reduce:transition-none"
+      className="fixed inset-0 z-10 flex flex-col overflow-hidden bg-background-900 transition-[transform,opacity,border-radius] duration-[380ms] ease-[cubic-bezier(0.5,0,0.75,0)] motion-reduce:transition-none"
       style={{
         transform: `translate(${tx * shrink}px, ${ty * shrink}px) scale(${scale})`,
         opacity: shrink < 0.6 ? 1 : 1 - (shrink - 0.6) / 0.4,
         borderRadius: shrink * 48,
       }}
     >
-      <header className={`flex flex-col gap-2 border-b border-background-1200 px-4 pb-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] ${locked ? 'pointer-events-none opacity-35' : ''}`}>
-        <div className="flex items-center gap-2">
-          {isStart && startedAt ? <WorkoutTimer startedAt={startedAt} /> : null}
-          <span className="flex-1" />
-          {isStart && <CloseButton kind="minimize" onPress={handleMinimize} label="מזער את האימון" />}
-          <CloseButton onPress={() => (isStart ? setExitOpen(true) : goBack())} label={isStart ? 'צא מהאימון' : 'סגור'} />
-        </div>
-        <h1 className="typo-h2 truncate text-center text-lime-500">{plan.title}</h1>
+      {/* One row: timer · plan title · minimize / close */}
+      <header className={`flex items-center gap-2 border-b border-background-1200 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] ${locked ? 'pointer-events-none opacity-35' : ''}`}>
+        {isStart && startedAt ? <WorkoutTimer startedAt={startedAt} /> : null}
+        <h1 className="typo-h3 min-w-0 flex-1 truncate text-center text-lime-500">{plan.title}</h1>
+        {isStart && <CloseButton kind="minimize" onPress={handleMinimize} label="מזער את האימון" />}
+        <CloseButton onPress={() => (isStart ? setExitOpen(true) : goBack())} label={isStart ? 'צא מהאימון' : 'סגור'} />
       </header>
 
       {!isStart && <ReviewPlan plan={plan as Plan} onStart={handleStart} />}

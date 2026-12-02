@@ -360,8 +360,9 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
           </div>
         </div>
 
-        <div className="flex flex-col bg-background-900/95 px-6 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] pt-2">
-          <ActionButton onPress={openFinish} label="סיים אימון" variant="outline" size="md" fullWidth disabled={locked || isPending} loading={isPending} />
+        {/* Only as tall as the button, pinned to the bottom (just clear of the home indicator) */}
+        <div className="flex flex-col bg-background-900/95 px-6 pb-[max(env(safe-area-inset-bottom,0px),10px)] pt-2">
+          <ActionButton onPress={openFinish} label="סיים אימון" variant="outline" size="sm" fullWidth disabled={locked || isPending} loading={isPending} />
         </div>
       </div>
 
