@@ -103,6 +103,9 @@ export function useDuplicatePlan() {
 export function useSaveWorkoutSession() {
   const qc = useQueryClient()
   return useMutation({
+    // 'always': React Query's default ('online') pauses the mutation while offline and the save
+    // spinner never ends; saveWorkoutSession detects offline itself and fails fast instead
+    networkMode: 'always',
     mutationFn: ({ session, sets }: { session: Session; sets: Omit<ExerciseSet, 'id' | 'created_at'>[] }) =>
       api.saveWorkoutSession(session, sets),
     onSuccess: () => {

@@ -172,6 +172,15 @@ export async function getPlanProgress(planId: string): Promise<Record<string, Ex
  * upsert the session by its id, replace its sets. The browser can't reach that server (CORS),
  * so this writes the same rows directly; RLS limits it to the signed-in user.
  */
+/** The device reports no connection — saving is not attempted (or stops at once) instead of spinning */
+export class OfflineError extends Error {
+  constructor() {
+    super('offline')
+    this.name = 'OfflineError'
+  }
+}
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 const SAVE_ATTEMPTS = 3
 /** One attempt may not hang longer than this — a stalled mobile request is cut and tried again */
 const SAVE_ATTEMPT_TIMEOUT_MS = 15000
@@ -207,16 +216,22 @@ async function saveWorkoutSessionOnce(session: Session, sets: Omit<ExerciseSet, 
  */
 export async function saveWorkoutSession(session: Session, sets: Omit<ExerciseSet, 'id' | 'created_at'>[]) {
   for (let attempt = 1; ; attempt++) {
+    if (isOffline()) throw new OfflineError()
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), SAVE_ATTEMPT_TIMEOUT_MS)
+    // the connection dropped mid-save — stop waiting right away
+    const onOffline = () => controller.abort()
+    window.addEventListener('offline', onOffline)
     try {
       await saveWorkoutSessionOnce(session, sets, controller.signal)
       return
     } catch (error) {
+      if (isOffline()) throw new OfflineError()
       if (attempt >= SAVE_ATTEMPTS || !isNetworkError(error)) throw error
       await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)))
     } finally {
       clearTimeout(timer)
+      window.removeEventListener('offline', onOffline)
     }
   }
 }

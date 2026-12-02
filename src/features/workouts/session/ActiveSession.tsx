@@ -11,6 +11,7 @@ import { ActionButton, Loading } from '../ui/primitives'
 import { HistoryImportIsland } from '../ui/controls'
 import { ExerciseCard } from './ExerciseCard'
 import { buildSessionNotes } from '../sessionNotes'
+import { OfflineError } from '../api'
 import { ConfirmDialog } from '../../../ui/ConfirmDialog'
 import { triggerFeedback } from '../../../store/uiStore'
 import { useBbUserId } from '../../nutrition/hooks'
@@ -19,6 +20,8 @@ const DRAFT_SAVE_DELAY_MS = 500
 const HISTORY_NOTICE_MS = 5000
 const SLOW_SAVE_MS = 8000
 const NO_SETS: Record<string, number>[] = []
+const OFFLINE_MESSAGE = 'אין חיבור לאינטרנט, לכן האימון לא נשמר עדיין. האימון לא נמחק: הוא עדיין פתוח וכל הנתונים שמורים. התחבר ולחץ שוב על "סיים אימון"'
+const SAVE_FAILED_MESSAGE = 'השמירה נכשלה, אבל האימון לא נמחק: הוא עדיין פתוח וכל הנתונים שמורים. בדוק את החיבור ולחץ שוב על "סיים אימון"'
 
 const pickPlanExercises = <T,>(record: Record<string, T> | undefined, ids: string[]) =>
   Object.fromEntries(Object.entries(record ?? {}).filter(([id]) => ids.includes(id))) as Record<string, T>
@@ -207,6 +210,12 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
       triggerFeedback('לא נרשם אף סט. הזן חזרות/משקל או סמן סט כבוצע לפני הסיום', 'failed')
       return
     }
+    // No connection — say so at once instead of showing the saving spinner
+    if (!navigator.onLine) {
+      flushDraft()
+      triggerFeedback(OFFLINE_MESSAGE, 'failed')
+      return
+    }
     setSaving(true)
     try {
       await save({
@@ -231,11 +240,12 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
         triggerFeedback('האימון נשמר בהצלחה', 'success')
         onFinished()
       }, 300)
-    } catch {
+    } catch (error) {
       setSaving(false)
       // keep everything on the device so the user can simply tap "finish" again
       flushDraft()
-      setTimeout(() => triggerFeedback('השמירה נכשלה, אבל האימון לא נמחק: הוא עדיין פתוח וכל הנתונים שמורים. בדוק את החיבור ולחץ שוב על "סיים אימון"', 'failed'), 300)
+      const message = error instanceof OfflineError || !navigator.onLine ? OFFLINE_MESSAGE : SAVE_FAILED_MESSAGE
+      setTimeout(() => triggerFeedback(message, 'failed'), 300)
     }
   }
 
