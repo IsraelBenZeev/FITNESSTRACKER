@@ -10,6 +10,7 @@ import {
 import { ActionButton, Loading } from '../ui/primitives'
 import { HistoryImportIsland } from '../ui/controls'
 import { ExerciseCard } from './ExerciseCard'
+import { buildSessionNotes } from '../sessionNotes'
 import { ConfirmDialog } from '../../../ui/ConfirmDialog'
 import { triggerFeedback } from '../../../store/uiStore'
 import { useBbUserId } from '../../nutrition/hooks'
@@ -48,18 +49,6 @@ function buildExerciseSets(form: SessionForm, exercises: Exercise[] | undefined,
     })
   }
   return out
-}
-
-/** The workout note plus each exercise's note ("name: note"), as one text for the session's notes column */
-function buildSessionNotes(form: SessionForm, exercises: Exercise[] | undefined): string {
-  const perExercise = (exercises ?? [])
-    .map((e) => {
-      const note = form.exercises?.[e.exerciseId]?.note?.trim()
-      return note ? `${e.name_he || e.name}: ${note}` : null
-    })
-    .filter((line): line is string => !!line)
-  const general = form.notes?.trim() ?? ''
-  return [general, perExercise.length ? `הערות לתרגילים:\n${perExercise.join('\n')}` : ''].filter(Boolean).join('\n\n')
 }
 
 interface Props {
