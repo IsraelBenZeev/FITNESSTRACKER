@@ -235,7 +235,7 @@ export function ActiveSession({ plan, initialDraft, exitModeRef, onFinished, onL
       setSaving(false)
       // keep everything on the device so the user can simply tap "finish" again
       flushDraft()
-      setTimeout(() => triggerFeedback('לא הצלחנו לשמור — בדוק את החיבור ולחץ שוב על "סיים אימון". האימון לא נמחק', 'failed'), 300)
+      setTimeout(() => triggerFeedback('השמירה נכשלה, אבל האימון לא נמחק: הוא עדיין פתוח וכל הנתונים שמורים. בדוק את החיבור ולחץ שוב על "סיים אימון"', 'failed'), 300)
     }
   }
 
