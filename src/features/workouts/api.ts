@@ -172,19 +172,51 @@ export async function getPlanProgress(planId: string): Promise<Record<string, Ex
  * upsert the session by its id, replace its sets. The browser can't reach that server (CORS),
  * so this writes the same rows directly; RLS limits it to the signed-in user.
  */
-export async function saveWorkoutSession(session: Session, sets: Omit<ExerciseSet, 'id' | 'created_at'>[]) {
-  const { error } = await bb().from('sessions').upsert(session, { onConflict: 'id' })
+const SAVE_ATTEMPTS = 3
+/** One attempt may not hang longer than this — a stalled mobile request is cut and tried again */
+const SAVE_ATTEMPT_TIMEOUT_MS = 15000
+
+/** A request that never got an answer from the server (offline, dropped, timed out) — worth another try */
+function isNetworkError(error: unknown): boolean {
+  const e = error as { code?: string; message?: string; name?: string } | null
+  if (!e) return false
+  if (e.name === 'AbortError' || e.name === 'TimeoutError') return true
+  return !e.code || /fetch|load failed|network|abort|timeout/i.test(e.message ?? '')
+}
+
+async function saveWorkoutSessionOnce(session: Session, sets: Omit<ExerciseSet, 'id' | 'created_at'>[], signal: AbortSignal) {
+  const { error } = await bb().from('sessions').upsert(session, { onConflict: 'id' }).abortSignal(signal)
   if (error) throw error
-  const { error: delErr } = await bb().from('exercise_sets').delete().eq('session_id', session.id)
+  const { error: delErr } = await bb().from('exercise_sets').delete().eq('session_id', session.id).abortSignal(signal)
   if (delErr) throw delErr
   if (sets.length) {
     const base = new Date(session.completed_at).getTime()
     // created_at in set order: the app lists a session's sets by it
     const rows = sets.map((s, i) => ({ ...s, is_completed: true, created_at: new Date(base + i).toISOString() }))
-    const { error: setErr } = await bb().from('exercise_sets').insert(rows)
+    const { error: setErr } = await bb().from('exercise_sets').insert(rows).abortSignal(signal)
     if (setErr) {
-      await bb().from('sessions').delete().eq('id', session.id)
+      if (!isNetworkError(setErr)) await bb().from('sessions').delete().eq('id', session.id)
       throw setErr
+    }
+  }
+}
+
+/**
+ * Saves the session and its sets. Every step is idempotent (upsert by id, then replace the sets),
+ * so a request lost on a weak connection is simply retried with backoff.
+ */
+export async function saveWorkoutSession(session: Session, sets: Omit<ExerciseSet, 'id' | 'created_at'>[]) {
+  for (let attempt = 1; ; attempt++) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), SAVE_ATTEMPT_TIMEOUT_MS)
+    try {
+      await saveWorkoutSessionOnce(session, sets, controller.signal)
+      return
+    } catch (error) {
+      if (attempt >= SAVE_ATTEMPTS || !isNetworkError(error)) throw error
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)))
+    } finally {
+      clearTimeout(timer)
     }
   }
 }
