@@ -20,8 +20,8 @@ const DRAFT_SAVE_DELAY_MS = 500
 const HISTORY_NOTICE_MS = 5000
 const SLOW_SAVE_MS = 8000
 const NO_SETS: Record<string, number>[] = []
-const OFFLINE_MESSAGE = 'אין חיבור לאינטרנט, לכן האימון לא נשמר עדיין. האימון לא נמחק: הוא עדיין פתוח וכל הנתונים שמורים. התחבר ולחץ שוב על "סיים אימון"'
-const SAVE_FAILED_MESSAGE = 'השמירה נכשלה, אבל האימון לא נמחק: הוא עדיין פתוח וכל הנתונים שמורים. בדוק את החיבור ולחץ שוב על "סיים אימון"'
+const OFFLINE_MESSAGE = 'אין חיבור לאינטרנט, לכן האימון לא נשמר עדיין. האימון לא נמחק: הוא עדיין פתוח וכל מה שהזנת עדיין כאן. התחבר ולחץ שוב על "סיים אימון"'
+const SAVE_FAILED_MESSAGE = 'השמירה נכשלה, אבל האימון לא נמחק: הוא עדיין פתוח וכל מה שהזנת עדיין כאן. בדוק את החיבור ולחץ שוב על "סיים אימון"'
 
 const pickPlanExercises = <T,>(record: Record<string, T> | undefined, ids: string[]) =>
   Object.fromEntries(Object.entries(record ?? {}).filter(([id]) => ids.includes(id))) as Record<string, T>
