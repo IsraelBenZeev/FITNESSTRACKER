@@ -19,11 +19,14 @@ interface UseTodayResult {
   totals: Totals
   loading: boolean
   error: string | null
+  /** Re-fetch only today's meals (the totals derive from them) */
+  refresh: () => void
+  refreshing: boolean
 }
 
 export function useToday(): UseTodayResult {
   const today = todayLocal()
-  const { groups, loading, error } = useMealGroups(today, today)
+  const { groups, loading, error, refetch, refreshing } = useMealGroups(today, today)
 
   const meals = useMemo(() => groups.map(groupToLog), [groups])
   const totals: Totals = useMemo(
@@ -35,5 +38,5 @@ export function useToday(): UseTodayResult {
     [groups],
   )
 
-  return { meals, groups, totals, loading, error }
+  return { meals, groups, totals, loading, error, refresh: () => void refetch(), refreshing }
 }

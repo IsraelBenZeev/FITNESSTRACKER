@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { useToday } from './useToday'
 import { useGoalHistory, splitMacros } from '../history/useGoalHistory'
 import { useProfile } from '../profile/useProfileData'
@@ -18,7 +19,7 @@ import type { NutritionLog } from '../../types/nutrition'
 import type { MealGroup } from '../nutrition/types'
 
 export function TodayPage() {
-  const { meals, groups, totals, loading } = useToday()
+  const { meals, groups, totals, loading, refresh, refreshing } = useToday()
   const { current } = useGoalHistory()
   const { data: profile } = useProfile()
   const edits = useNutritionGoalEdits(profile, current)
@@ -80,15 +81,27 @@ export function TodayPage() {
             </div>
 
             <section aria-labelledby="day-heading" className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between">
+              <div className="flex items-center justify-between">
                 <h2 id="day-heading" className="font-body text-base font-medium text-text-col">
                   היום שלך
                 </h2>
-                {meals.length > 0 && (
-                  <span className="font-body text-sm tabular-nums text-muted">
-                    {meals.length === 1 ? 'ארוחה אחת' : `${meals.length} ארוחות`}
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {meals.length > 0 && (
+                    <span className="font-body text-sm tabular-nums text-muted">
+                      {meals.length === 1 ? 'ארוחה אחת' : `${meals.length} ארוחות`}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={refresh}
+                    disabled={refreshing}
+                    aria-label="רענון רשימת הארוחות"
+                    title="רענון"
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:text-accent disabled:cursor-default"
+                  >
+                    <RefreshCw aria-hidden className={`h-4 w-4 ${refreshing ? 'animate-spin text-accent' : ''}`} />
+                  </button>
+                </div>
               </div>
 
               {meals.length === 0 ? (

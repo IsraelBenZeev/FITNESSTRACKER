@@ -33,7 +33,14 @@ export function useMealGroups(from: string | null, to: string | null, enabled = 
     queryFn: () => api.fetchEntries(uid!, from, to),
   })
   const groups = useMemo(() => groupEntries(q.data ?? []), [q.data])
-  return { groups, entries: q.data ?? [], loading: q.isLoading, error: q.error ? (q.error as Error).message : null }
+  return {
+    groups,
+    entries: q.data ?? [],
+    loading: q.isLoading,
+    error: q.error ? (q.error as Error).message : null,
+    refetch: q.refetch,
+    refreshing: q.isFetching && !q.isLoading,
+  }
 }
 
 export function useEntryDates() {
